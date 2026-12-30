@@ -22,6 +22,28 @@ test('synthetic PDF is clean and scored', () => {
   const r = runPipeline({ reference: 'a', hypothesis: 'a', pdf: syntheticPdf() });
   assert.ok(r.pdf.score >= 80); assert.equal(r.pdf.findings, 0);
 });
+test('Egyptian spelling variants fold at word boundaries', () => {
+  const examples = [
+    ['عاوزة أروح دلوقتى', 'عايزة أروح دلوقتي'],
+    ['ازاى كدا؟', 'إزاي كده؟'],
+    ['لسا هنا، وعاوز أستنى', 'لسه هنا، وعايز أستنى'],
+    ['علشان كدة', 'عشان كده'],
+    ['بردو عاوزين نروح', 'برضه عايزين نروح'],
+    ['كدا، كدا!', 'كده، كده!'],
+    ['هدايا', 'هدايا'], // دا inside a word is not the demonstrative.
+  ];
+  for (const [input, expected] of examples) {
+    assert.equal(normalizer.applyEgyptianVariants(input), expected, input);
+    assert.equal(normalizer.searchKey(input), normalizer.searchKey(expected), input);
+  }
+});
+
+test('Egyptian search folds digits while TTS spells them out', () => {
+  const input = 'عاوز ٥ كتب';
+  assert.equal(normalizer.searchKey(input), 'عايز 5 كتب');
+  assert.equal(normalizer.normalizeForTTS(input), 'عايز خمسة كتب');
+});
+
 test('packages exposed', () => {
   assert.equal(typeof rtl.arabicCount, 'function');
   assert.equal(rtl.arabicCount(2), 'نقطتان');
